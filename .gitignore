@@ -12,3 +12,4 @@ spz-devstudio-pom.xml
 /.project
 plugins/workspace
 .DS_Store
+/.metadata/
