@@ -2054,15 +2054,15 @@
             enabled="true"
             label="%ru.runa.wf.logic.bot.WebServiceTaskHandler">
       </handler>
-	  <handler
-			actionHandler="false"
-			assignmentHandler="false"
-			botTaskHandler="true"
-			decisionHandler="false"
-			cellEditorProvider="ru.runa.gpd.extension.handler.AdminScriptTaskHandlerProvider"
-			className="ru.runa.wf.logic.bot.AdminScriptTaskHandler"
-			enabled="true"
-			label="%ru.runa.wf.logic.bot.AdminScriptTaskHandler">
+      <handler
+            actionHandler="false"
+            assignmentHandler="false"
+            botTaskHandler="true"
+            decisionHandler="false"
+            cellEditorProvider="ru.runa.gpd.extension.handler.AdminScriptTaskHandlerProvider"
+            className="ru.runa.wf.logic.bot.AdminScriptTaskHandler"
+            enabled="true"
+            label="%ru.runa.wf.logic.bot.AdminScriptTaskHandler">
       </handler>
       <handler
             actionHandler="true"

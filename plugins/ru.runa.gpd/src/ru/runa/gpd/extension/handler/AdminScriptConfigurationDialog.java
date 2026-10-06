@@ -42,7 +42,7 @@ public class AdminScriptConfigurationDialog extends DelegableConfigurationDialog
 
     @Override
     protected Point getInitialSize() {
-        return new Point(900, 700);
+        return new Point(convertHorizontalDLUsToPixels(650), convertVerticalDLUsToPixels(420));
     }
 
     @Override
