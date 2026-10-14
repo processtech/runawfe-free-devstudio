@@ -5,6 +5,7 @@ import java.io.StringWriter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.xml.XMLConstants;
 import org.dom4j.Document;
 import org.dom4j.DocumentHelper;
 import org.dom4j.Element;
@@ -98,7 +99,7 @@ public class AdminScriptConfig {
         try {
             Document document = DocumentHelper.createDocument();
             Element root = document.addElement("config", XML_NS);
-            root.addNamespace("xsi", "http://www.w3.org/2001/XMLSchema-instance");
+            root.addNamespace("xsi", XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI);
             root.addAttribute("xsi:schemaLocation", XSD_LOCATION);
             if (!Strings.isNullOrEmpty(script)) {
                 root.addElement("script").addCDATA(script);
