@@ -5,6 +5,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -42,6 +43,7 @@ import ru.runa.gpd.util.SwimlaneDisplayMode;
 import ru.runa.gpd.util.VariableUtils;
 import ru.runa.wfe.InternalApplicationException;
 import ru.runa.wfe.definition.ProcessDefinitionAccessType;
+import ru.runa.wfe.var.format.FileFormat;
 import ru.runa.wfe.var.format.ListFormat;
 
 @SuppressWarnings("unchecked")
@@ -296,6 +298,20 @@ public class ProcessDefinition extends NamedGraphElement implements Describable,
             if (unconnectedNode.getArrivingTransitions().size() != 0) {
                 errors.add(ValidationError.createLocalizedError(unconnectedNode, "unconnectedNodeIsPresent"));
                 break;
+            }
+        }
+        for (VariableUserType userType : getVariableUserTypes()) {
+            if (userType.getReferenceStorage() == VariableStorageKind.EXCEL) {
+                for (Variable attribute : userType.getAttributes()) {
+                    if (FileFormat.class.getName().equals(attribute.getFormatClassName())
+                            || Arrays.asList(attribute.getFormatComponentClassNames()).contains(FileFormat.class.getName())) {
+                        errors.add(ValidationError.createLocalizedError(attribute, "UserDefinedVariableType.referenceStorage.excel.fileAttribute",
+                                userType.getName(), attribute.getName()));
+                    }
+                }
+            }
+            if (userType.getReferenceStorage() == VariableStorageKind.REDMINE && userType.getAttributes().isEmpty()) {
+                errors.add(ValidationError.createLocalizedWarning(this, "UserDefinedVariableType.referenceStorage.redmine.noAttributes", userType.getName()));
             }
         }
         boolean invalid = false;
