@@ -1,6 +1,7 @@
 package ru.runa.gpd.ui.wizard;
 
 import com.google.common.collect.Maps;
+import java.util.Arrays;
 import java.util.Map;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionEvent;
@@ -15,10 +16,12 @@ import ru.runa.gpd.extension.VariableFormatRegistry;
 import ru.runa.gpd.lang.model.ProcessDefinition;
 import ru.runa.gpd.lang.model.Variable;
 import ru.runa.gpd.lang.model.VariableContainer;
+import ru.runa.gpd.lang.model.VariableStorageKind;
 import ru.runa.gpd.lang.model.VariableUserType;
 import ru.runa.gpd.ui.custom.DynaContentWizardPage;
 import ru.runa.gpd.ui.custom.LoggingSelectionAdapter;
 import ru.runa.gpd.ui.custom.SwtUtils;
+import ru.runa.wfe.var.format.FileFormat;
 import ru.runa.wfe.var.format.ListFormat;
 import ru.runa.wfe.var.format.MapFormat;
 import ru.runa.wfe.var.format.StringFormat;
@@ -82,6 +85,7 @@ public class VariableFormatPage extends DynaContentWizardPage {
                 }
                 createDefaultComponentClassNames();
                 updateContent();
+                verifyContentIsValid();
             }
         });
         dynaComposite = new Composite(composite, SWT.NONE);
@@ -101,6 +105,7 @@ public class VariableFormatPage extends DynaContentWizardPage {
         final Combo combo = new Combo(composite, SWT.BORDER | SWT.READ_ONLY);
         for (VariableFormatArtifact artifact : VariableFormatRegistry.getInstance().getAll()) {
             if (UserTypeFormat.class.getName().equals(artifact.getName())
+                    || isFileFormatDisabled(artifact.getName())
                     || disableListFormat && ListFormat.class.getName().equals(artifact.getName())
                     || disableMapFormat && MapFormat.class.getName().equals(artifact.getName())) {
                 continue;
@@ -144,6 +149,7 @@ public class VariableFormatPage extends DynaContentWizardPage {
                         } else {
                             componentClassNames[index] = VariableFormatRegistry.getInstance().getArtifactNotNullByLabel(label).getName();
                         }
+                        verifyContentIsValid();
                     }
                 });
             }
@@ -152,6 +158,16 @@ public class VariableFormatPage extends DynaContentWizardPage {
 
     @Override
     protected void verifyContentIsValid() {
+        if (isFileFormatDisabled(type.getName()) || Arrays.stream(componentClassNames).anyMatch(this::isFileFormatDisabled)) {
+            setErrorMessage(Localization.getString("VariableFormatPage.error.excelFileFormat"));
+        } else {
+            setErrorMessage(null);
+        }
+    }
+
+    private boolean isFileFormatDisabled(String formatClassName) {
+        return FileFormat.class.getName().equals(formatClassName) && variableContainer instanceof VariableUserType
+                && ((VariableUserType) variableContainer).getReferenceStorage() == VariableStorageKind.EXCEL;
     }
 
     public VariableUserType getUserType() {
