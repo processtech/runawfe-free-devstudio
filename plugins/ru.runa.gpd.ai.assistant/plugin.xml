@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension point="org.eclipse.ui.views">
+      <view
+            id="ru.runa.gpd.ai.assistant.ChatView"
+            name="AI-ассистент"
+            class="ru.runa.gpd.ai.assistant.ChatView"
+            allowMultiple="false"/>
+   </extension>
+   <extension point="org.eclipse.ui.startup">
+      <startup class="ru.runa.gpd.ai.assistant.EarlyStartup"/>
+   </extension>
+   <extension point="org.eclipse.ui.perspectiveExtensions">
+      <perspectiveExtension targetID="*">
+         <view
+               shortcut="true"
+               id="ru.runa.gpd.ai.assistant.ChatView"
+               relationship="right"
+               relative="org.eclipse.ui.editorss"/>
+      </perspectiveExtension>
+   </extension>
+</plugin>

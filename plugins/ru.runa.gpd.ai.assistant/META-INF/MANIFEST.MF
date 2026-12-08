@@ -1,0 +1,21 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: RunaWFE AI Assistant (demo)
+Bundle-SymbolicName: ru.runa.gpd.ai.assistant;singleton:=true
+Bundle-Version: 0.1.0
+Bundle-Activator: ru.runa.gpd.ai.assistant.Activator
+Require-Bundle: org.eclipse.ui,
+ org.eclipse.ui.views,
+ org.eclipse.core.runtime,
+ org.eclipse.core.resources,
+ org.eclipse.graphiti,
+ org.eclipse.graphiti.ui,
+ org.eclipse.emf.ecore,
+ org.eclipse.gef,
+ org.eclipse.draw2d,
+ org.eclipse.emf.common,
+ org.eclipse.emf.edit,
+ org.eclipse.ui.views.properties.tabbed,
+ ru.runa.gpd
+Bundle-RequiredExecutionEnvironment: JavaSE-1.8
+Bundle-ActivationPolicy: lazy
