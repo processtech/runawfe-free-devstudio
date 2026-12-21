@@ -8,7 +8,6 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IResourceChangeEvent;
 import org.eclipse.core.resources.IResourceChangeListener;
 import org.eclipse.core.resources.ResourcesPlugin;
-import org.eclipse.core.runtime.CoreException;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IMenuListener;
 import org.eclipse.jface.action.IMenuManager;
@@ -35,7 +34,6 @@ import ru.runa.gpd.SharedImages;
 import ru.runa.gpd.search.BaseSearchQuery;
 import ru.runa.gpd.search.BotSearchQuery;
 import ru.runa.gpd.search.BotTaskSearchQuery;
-import ru.runa.gpd.settings.CommonPreferencePage;
 import ru.runa.gpd.ui.custom.LoggingDoubleClickAdapter;
 import ru.runa.gpd.ui.wizard.ExportBotStationWizardPage;
 import ru.runa.gpd.ui.wizard.ExportBotTaskWizardPage;
@@ -43,10 +41,8 @@ import ru.runa.gpd.ui.wizard.ExportBotWizardPage;
 import ru.runa.gpd.ui.wizard.ImportBotStationWizardPage;
 import ru.runa.gpd.ui.wizard.ImportBotTaskWizardPage;
 import ru.runa.gpd.ui.wizard.ImportBotWizardPage;
-import ru.runa.gpd.util.IOUtils;
 import ru.runa.gpd.util.UiUtil;
 import ru.runa.gpd.util.WorkspaceOperations;
-import ru.runa.wfe.definition.ProcessDefinitionAccessType;
 
 public class BotExplorerTreeView extends ViewPart implements ISelectionListener {
     private TreeViewer viewer;
@@ -118,17 +114,6 @@ public class BotExplorerTreeView extends ViewPart implements ISelectionListener 
         final boolean menuOnBotStation = selectedObject instanceof IProject;
         final boolean menuOnBot = selectedObject instanceof IFolder;
         final boolean menuOnBotTask = selectedObject instanceof IFile;
-        boolean menuOnBotForInternalStorage = false;
-        boolean menuOnBotSupportsGlobalSection = false;
-        if (menuOnBot) {
-            IFolder botFolder = (IFolder) selectedObject;
-            try {
-                menuOnBotForInternalStorage = IOUtils.botForInternalStorage(botFolder);
-                menuOnBotSupportsGlobalSection = IOUtils.botSupportsGlobalSection(botFolder);
-            } catch (CoreException e) {
-                PluginLogger.logError(e);
-            }
-        }
         manager.add(new Action(Localization.getString("BotExplorerTreeView.menu.label.newBotStation"),
                 SharedImages.getImageDescriptor("icons/add_bot_station.gif")) {
             @Override
@@ -201,29 +186,6 @@ public class BotExplorerTreeView extends ViewPart implements ISelectionListener 
                     WorkspaceOperations.importBotElement(selection, new ImportBotTaskWizardPage(selection));
                 }
             });
-            if ((menuOnBotForInternalStorage || menuOnBotSupportsGlobalSection) && CommonPreferencePage.isGlobalObjectsEnabled()) {
-                Action createAction = new Action(Localization.getString("ExplorerTreeView.menu.label.newGlobalSection"),
-                        SharedImages.getImageDescriptor("icons/glb.gif")) {
-                    @Override
-                    public void run() {
-                        WorkspaceOperations.createBotGlobalSectionDefinition(selection, ProcessDefinitionAccessType.Process,
-                                getSite().getWorkbenchWindow());
-                    }
-                };
-                final boolean addingGlobalSectionEnabled = !WorkspaceOperations.isBotGlobalSectionDefinitionExist(selection);
-                createAction.setEnabled(addingGlobalSectionEnabled);
-                manager.add(createAction);
-                Action importAction = new Action(Localization.getString("ExplorerTreeView.menu.label.importGlobalSection"),
-                        SharedImages.getImageDescriptor("icons/import_glb.gif")) {
-                    @Override
-                    public void run() {
-                        WorkspaceOperations.importGlobalSectionDefinition(selection, true);
-                    }
-                };
-                importAction.setEnabled(addingGlobalSectionEnabled);
-                manager.add(importAction);
-
-            }
             manager.add(new Action(Localization.getString("ExplorerTreeView.menu.label.renameProcess"),
                     SharedImages.getImageDescriptor("icons/rename.gif")) {
                 @Override

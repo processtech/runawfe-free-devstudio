@@ -35,7 +35,6 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IAdaptable;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.QualifiedName;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.gef.EditPart;
 import org.eclipse.jface.viewers.IStructuredSelection;
@@ -43,7 +42,6 @@ import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IFileEditorInput;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
-import ru.runa.gpd.Activator;
 import ru.runa.gpd.BotCache;
 import ru.runa.gpd.BotStationNature;
 import ru.runa.gpd.PluginLogger;
@@ -62,13 +60,6 @@ public class IOUtils {
     public static final String GLOBAL_OBJECT_PREFIX = "Global_";
     private static final ByteArrayInputStream EMPTY_STREAM = new ByteArrayInputStream(new byte[0]);
     private static final List<String> formExtensions = new ArrayList<String>();
-    static final String FOR_INTERNAL_STORAGE = "forInternalStorage";
-    private static final String SUPPORTS_GLOBAL_SECTION = "supportsGlobalSection";
-    private static final String GLOBAL_SECTION_DEFINITION_FOR_BOT_FOR_INTERNAL_STORAGE = "globalSectionDefinitionForBotForInternalStorage";
-    /**
-     * Для бот-станции путь от проекта (IProject) бот станции до папки, где находятся папки ботов
-     */
-    private static final String BOT_STATION_FOLDER_PATH = "/src/botstation/";
     static {
         for (FormType formType : FormTypeProvider.getRegisteredFormTypes()) {
             formExtensions.add(formType.getType());
@@ -427,28 +418,6 @@ public class IOUtils {
         return null;
     }
 
-    public static boolean botForInternalStorage(IFolder botFolder) throws CoreException {
-        String botForInternalStorage = botFolder
-                .getPersistentProperty(new QualifiedName(Activator.getDefault().getBundle().getSymbolicName(), IOUtils.FOR_INTERNAL_STORAGE));
-        return botForInternalStorage == null ? false : Boolean.parseBoolean(botForInternalStorage);
-    }
-
-    public static void markAsBotForInternalStorage(IFolder botFolder) throws CoreException {
-        botFolder.setPersistentProperty(new QualifiedName(Activator.getDefault().getBundle().getSymbolicName(), IOUtils.FOR_INTERNAL_STORAGE),
-                Boolean.TRUE.toString());
-    }
-
-    public static boolean botSupportsGlobalSection(IFolder botFolder) throws CoreException {
-        String value = botFolder
-                .getPersistentProperty(new QualifiedName(Activator.getDefault().getBundle().getSymbolicName(), IOUtils.SUPPORTS_GLOBAL_SECTION));
-        return Boolean.parseBoolean(value);
-    }
-
-    public static void markAsBotSupportsGlobalSection(IFolder botFolder) throws CoreException {
-        botFolder.setPersistentProperty(new QualifiedName(Activator.getDefault().getBundle().getSymbolicName(), IOUtils.SUPPORTS_GLOBAL_SECTION),
-                Boolean.TRUE.toString());
-    }
-
     public static List<IFile> getBotTaskFiles(IFolder botFolder) {
         List<IFile> fileList = new ArrayList<IFile>();
         try {
@@ -574,21 +543,6 @@ public class IOUtils {
             return ((IFolder) container).getFolder(definitionName);
         }
         throw new IllegalArgumentException("Unexpected " + container);
-    }
-
-    public static boolean isGlobalSectionDefinitionForBotForInternalStorage(IFile definitionFile) {
-        try {
-            String property = definitionFile.getPersistentProperty(new QualifiedName(Activator.getDefault().getBundle().getSymbolicName(),
-                    IOUtils.GLOBAL_SECTION_DEFINITION_FOR_BOT_FOR_INTERNAL_STORAGE));
-            return property == null ? false : Boolean.valueOf(property);
-        } catch (CoreException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static void markAsGlobalSectionDefinitionForBotForInternalStorage(IFile definitionFile) throws CoreException {
-        definitionFile.setPersistentProperty(new QualifiedName(Activator.getDefault().getBundle().getSymbolicName(),
-                IOUtils.GLOBAL_SECTION_DEFINITION_FOR_BOT_FOR_INTERNAL_STORAGE), Boolean.TRUE.toString());
     }
 
     public static boolean isProjectHasProcessNature(IProject project) {

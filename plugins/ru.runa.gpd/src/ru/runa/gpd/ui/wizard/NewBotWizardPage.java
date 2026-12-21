@@ -19,7 +19,6 @@ import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
-import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
@@ -32,8 +31,6 @@ import ru.runa.gpd.util.IOUtils;
 public class NewBotWizardPage extends WizardPage {
     private Combo botStationCombo;
     private Text nameText;
-    private Button isForInternalStorageCheckbox;
-    private Button supportsGlobalSectionCheckbox;
     private final IStructuredSelection selection;
 
     public NewBotWizardPage(IStructuredSelection selection) {
@@ -54,18 +51,10 @@ public class NewBotWizardPage extends WizardPage {
         composite.setLayout(layout);
         createBotStationField(composite);
         createNameField(composite);
-        createSupportsGlobalSectionCheckbox(composite);
         setControl(composite);
         Dialog.applyDialogFont(composite);
         setPageComplete(false);
         nameText.setFocus();
-    }
-
-    private void createSupportsGlobalSectionCheckbox(Composite parent) {
-        supportsGlobalSectionCheckbox = new Button(parent, SWT.CHECK);
-        supportsGlobalSectionCheckbox.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false, false));
-        Label label = new Label(parent, SWT.NONE);
-        label.setText(Localization.getString("NewBotWizardPage.bot.supportsGlobalSection"));
     }
 
     private void createBotStationField(Composite parent) {
@@ -162,13 +151,4 @@ public class NewBotWizardPage extends WizardPage {
         IPath path = getBotFolderPath().append(getBotName());
         return ResourcesPlugin.getWorkspace().getRoot().getFolder(path);
     }
-
-    boolean isForInternalStorage() {
-        return this.isForInternalStorageCheckbox.getSelection();
-    }
-
-    boolean isSupportsGlobalSection() {
-        return supportsGlobalSectionCheckbox.getSelection();
-    }
-
 }

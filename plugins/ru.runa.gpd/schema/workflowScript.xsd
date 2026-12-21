@@ -7,6 +7,9 @@
 		        <xs:group ref="job-elements" />
 			</xs:choice>
 			<xs:attribute name="defaultTransactionScope" type="xs:string" use="optional" default="all" />
+			<xs:attribute name="buildVersion" type="xs:string" use="optional" />
+			<xs:attribute name="buildCommit" type="xs:string" use="optional" />
+			<xs:attribute name="buildDate" type="xs:string" use="optional" />
 		</xs:complexType>
 	</xs:element>
 
