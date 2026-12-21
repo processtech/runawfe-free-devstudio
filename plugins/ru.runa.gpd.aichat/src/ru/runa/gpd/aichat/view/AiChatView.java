@@ -32,6 +32,8 @@ import ru.runa.gpd.aichat.Messages;
 import ru.runa.gpd.aichat.converter.BizagiBpmnImporter;
 import ru.runa.gpd.aichat.api.AiBpmnExecutor;
 import ru.runa.gpd.ui.view.ProcessExplorerTreeView;
+import ru.runa.gpd.aichat.speech.SpeechToTextManager;
+import org.eclipse.swt.graphics.Color;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -71,6 +73,14 @@ public class AiChatView extends ViewPart {
     private IContainer currentContainer;
     private Button settingsButton;
 
+    private Button micButton;
+    private SpeechToTextManager sttManager;
+    private Color defaultMicColor;
+    private Color recordingMicColor;
+    private boolean isSttInitialized = false;
+    private static final String MIC_ICON_IDLE = "🎤";
+    private static final String MIC_ICON_REC = "■";
+
     @Override
     public void createPartControl(Composite parent) {
         Composite container = new Composite(parent, SWT.NONE);
@@ -79,10 +89,35 @@ public class AiChatView extends ViewPart {
         outputText = new Text(container, SWT.MULTI | SWT.READ_ONLY | SWT.V_SCROLL | SWT.BORDER | SWT.WRAP);
         outputText.setLayoutData(new GridData(GridData.FILL_BOTH));
 
-        inputText = new Text(container, SWT.MULTI | SWT.WRAP | SWT.BORDER | SWT.V_SCROLL);
+        Composite inputComposite = new Composite(container, SWT.NONE);
+        inputComposite.setLayoutData(new GridData(GridData.FILL_HORIZONTAL));
+        GridLayout inputLayout = new GridLayout(2, false);
+        inputLayout.marginWidth = 0;
+        inputLayout.marginHeight = 0;
+        inputComposite.setLayout(inputLayout);
+
+        inputText = new Text(inputComposite, SWT.MULTI | SWT.WRAP | SWT.BORDER | SWT.V_SCROLL);
         GridData inputData = new GridData(GridData.FILL_HORIZONTAL);
         inputData.heightHint = INPUT_TEXT_HEIGHT_HINT;
+        inputData.grabExcessHorizontalSpace = true; // Чтобы текст занимал все доступное место
         inputText.setLayoutData(inputData);
+
+        micButton = new Button(inputComposite, SWT.PUSH);
+        micButton.setText(MIC_ICON_IDLE);
+        micButton.setToolTipText("Начать голосовой ввод");
+        GridData micData = new GridData(SWT.CENTER, SWT.FILL, false, true);
+        micData.widthHint = 40;
+        micButton.setLayoutData(micData);
+
+        defaultMicColor = micButton.getBackground();
+        recordingMicColor = new Color(Display.getCurrent(), 255, 100, 100); // Красноватый оттенок
+
+        micButton.addSelectionListener(new SelectionAdapter() {
+            @Override
+            public void widgetSelected(SelectionEvent e) {
+                toggleRecording();
+            }
+        });
 
         Composite buttonContainer = new Composite(container, SWT.NONE);
         buttonContainer.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
@@ -118,9 +153,7 @@ public class AiChatView extends ViewPart {
             }
         });
 
-        PlatformUI.getWorkbench().getActiveWorkbenchWindow()
-                .getSelectionService()
-                .addSelectionListener((part, selection) -> selectionHandler());
+        PlatformUI.getWorkbench().getActiveWorkbenchWindow().getSelectionService().addSelectionListener((part, selection) -> selectionHandler());
     }
 
     private void openSettingsDialog() {
@@ -131,8 +164,8 @@ public class AiChatView extends ViewPart {
                 null
         );
 
-        if (dialog != null) {
-            dialog.open();
+        if (dialog != null && dialog.open() == org.eclipse.jface.window.Window.OK && sttManager != null) {
+            sttManager.reset();
         }
     }
 
@@ -285,7 +318,7 @@ public class AiChatView extends ViewPart {
                         .build();
                 ObjectMapper mapper = new ObjectMapper(factory);
                 JsonNode json = mapper.readTree(content.toString());
-                for (JsonNode node: json.get("messages")) {
+                for (JsonNode node : json.get("messages")) {
                     HashMap<String, Object> dialogElement = new HashMap<>();
                     dialogElement.put("role", node.get("role").asText());
                     dialogElement.put("content", node.get("content").asText());
@@ -448,5 +481,131 @@ public class AiChatView extends ViewPart {
         if (inputText != null) {
             inputText.setFocus();
         }
+    }
+
+    private void toggleRecording() {
+        if (!isSttInitialized) {
+            initializeStt();
+        }
+        if (sttManager == null) {
+            return;
+        }
+
+        try {
+            if (sttManager.isRecording()) {
+                sttManager.stopRecording();
+                setMicIdle();
+            } else {
+                sttManager.startRecording();
+                setMicRecording();
+            }
+        } catch (Throwable e) {
+            PluginLogger.logError("Ошибка при записи голоса", e);
+            try {
+                sttManager.stopRecording();
+            } catch (Throwable ignore) {
+            }
+            setMicIdle();
+            appendSystemMessage("Голосовой ввод недоступен: " + e);
+        }
+    }
+
+    private void initializeStt() {
+        try {
+            sttManager = new SpeechToTextManager();
+
+            sttManager.setOnFinalText(text -> appendTextToInput(text));
+
+            // живая обратная связь без новых виджетов — в тултипе кнопки
+            sttManager.setOnPartialText(text -> Display.getDefault().asyncExec(() -> {
+                if (!micButton.isDisposed()) {
+                    micButton.setToolTipText("Слушаю: " + text);
+                }
+            }));
+
+            sttManager.setOnError(e -> {
+                PluginLogger.logError("Ошибка распознавания речи", e);
+                Display.getDefault().asyncExec(() -> {
+                    if (micButton.isDisposed()) {
+                        return;
+                    }
+                    try {
+                        sttManager.stopRecording();
+                    } catch (Throwable ignore) {
+                    }
+                    setMicIdle();
+                    appendSystemMessage("Ошибка распознавания: " + e);
+                });
+            });
+
+            isSttInitialized = true;
+        } catch (Throwable e) {
+            PluginLogger.logError("Не удалось инициализировать голосовой ввод", e);
+            sttManager = null;
+            appendSystemMessage("Голосовой ввод недоступен: " + e);
+        }
+    }
+
+    private void setMicRecording() {
+        if (micButton.isDisposed()) {
+            return;
+        }
+        micButton.setText(MIC_ICON_REC);
+        micButton.setBackground(recordingMicColor);
+        micButton.setToolTipText(sttManager != null && sttManager.isStreamingProvider() ? "Идёт запись... Нажмите, чтобы остановить" : "Идёт запись... После остановки звук будет отправлен на сервер");
+    }
+
+    private void setMicIdle() {
+        if (micButton.isDisposed()) {
+            return;
+        }
+        micButton.setText(MIC_ICON_IDLE);
+        micButton.setBackground(defaultMicColor);
+        micButton.setToolTipText("Начать голосовой ввод");
+    }
+
+    /**
+     * Системное сообщение прямо в чат
+     */
+    private void appendSystemMessage(String message) {
+        Display.getDefault().asyncExec(() -> {
+            if (outputText == null || outputText.isDisposed()) {
+                return;
+            }
+            outputText.append("[Голос] " + message + "\n\n");
+            outputText.setSelection(outputText.getText().length());
+        });
+    }
+
+    /**
+     * Безопасное добавление текста в поле ввода из фонового потока Vosk
+     */
+    private void appendTextToInput(String recognizedText) {
+        if (recognizedText == null || recognizedText.trim().isEmpty()) {
+            return;
+        }
+
+        Display.getDefault().asyncExec(() -> {
+            if (inputText == null || inputText.isDisposed()) {
+                return;
+            }
+            String current = inputText.getText();
+            String separator = current.isEmpty() || current.endsWith(" ") ? "" : " ";
+            inputText.setText(current + separator + recognizedText.trim());
+            // Перемещаем курсор в конец, чтобы пользователь мог сразу продолжить печатать или отправить
+            inputText.setSelection(inputText.getText().length());
+        });
+    }
+
+    @Override
+    public void dispose() {
+        if (sttManager != null) {
+            sttManager.close();
+            sttManager = null;
+        }
+        if (recordingMicColor != null && !recordingMicColor.isDisposed()) {
+            recordingMicColor.dispose();
+        }
+        super.dispose();
     }
 }

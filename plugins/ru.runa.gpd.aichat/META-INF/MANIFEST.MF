@@ -17,6 +17,8 @@ Bundle-Localization: plugin
 Bundle-ActivationPolicy: lazy
 Bundle-Activator: ru.runa.gpd.aichat.Activator
 Bundle-ClassPath: .,
+ lib/vosk-0.3.45.jar,
+ lib/jna-5.13.0.jar,
  lib/annotations-13.0.jar,
  lib/classmate-1.7.0.jar,
  lib/error_prone_annotations-2.33.0.jar,

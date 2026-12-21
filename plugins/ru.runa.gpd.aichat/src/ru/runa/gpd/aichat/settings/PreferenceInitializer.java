@@ -19,5 +19,12 @@ public class PreferenceInitializer extends AbstractPreferenceInitializer impleme
         }
         AiChatLlmConnectorSettings llmSettings = AiChatLlmConnectorSettings.createDefault(0);
         llmSettings.saveDefaultToStore();
+        store.setDefault(P_SPEECH_PROVIDER, AiChatSpeechSettings.LOCAL);
+        store.setDefault(P_SPEECH_REMOTE_URL, "");
+        store.setDefault(P_SPEECH_REMOTE_API_KEY, "");
+        store.setDefault(P_SPEECH_REMOTE_MODEL, "whisper-1");
+        store.setDefault(P_SPEECH_REMOTE_LANGUAGE, "ru");
+        store.setDefault(P_SPEECH_REMOTE_TIMEOUT, 60000);
+        store.setDefault(P_SPEECH_MICROPHONE, "");   // "" = системное устройство по умолчанию
     }
 }
