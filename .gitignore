@@ -1,3 +1,6 @@
+/plugins/.mvn
+/plugins/mvnw
+/plugins/mvnw.cmd
 /plugins/*/bin
 /plugins/*/target
 /plugins/ru.altlinux.tnms*
